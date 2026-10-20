@@ -64,3 +64,31 @@ npm run test:e2e -- --debug
 
 ## test
 ## test 2
+
+## Git Hook Setup
+
+Nach dem Klonen des Repositories muss der Git-Hook aktiviert werden:
+
+```bash
+git config core.hooksPath .githooks
+
+## GitHub Actions: Tests, Lint, Tagging
+
+Der Workflow `.github/workflows/ci.yml` startet bei Pull Requests auf `main` und bei Pushes auf `main`.
+Die drei Pruefungen laufen als unabhaengige Jobs. Nur erfolgreiche Push-Pipelines auf
+`main` erstellen einen neuen Tag mit `scripts/version.sh`.
+
+Lokale Vorbereitung (Node 24 und Git werden empfohlen):
+
+```sh
+npm install
+npx playwright install
+npm run test:unit
+npm run build
+npm run test:e2e
+npm run lint
+```
+
+**Wichtig:** Nach dem ersten `npm install` das aktualisierte `package-lock.json`
+committen. In den GitHub-Repository-Einstellungen `main` als Hauptbranch verwenden.
+Der lokale Branch wurde in dieser Projektkopie von `master` auf `main` umbenannt.
