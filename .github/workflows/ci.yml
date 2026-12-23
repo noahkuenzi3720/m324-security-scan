@@ -1,4 +1,4 @@
-name: Tests, Lint und Versionierung
+name: Tests, Lint, Security, Build und Versionierung
 
 on:
   pull_request:
@@ -14,23 +14,23 @@ jobs:
   unit-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npm run test:unit
 
   e2e-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npx playwright install --with-deps
       - run: npm run build
       - run: npm run test:e2e
@@ -40,22 +40,67 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npm run lint
+
+  # Runs in parallel with tests and lint
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan npm dependencies with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1' # fail on findings
+          format: table
+          output: trivy-report.txt
+        env:
+          TRIVY_INCLUDE_DEV_DEPS: 'true' # include devDependencies
+      - name: Show report
+        if: always() # also after a failed scan
+        run: |
+          if [ ! -f trivy-report.txt ]; then
+            echo 'No report found, Trivy did not run.' > trivy-report.txt
+          fi
+          cat trivy-report.txt
+          {
+            echo '## Trivy Security Scan'
+            echo '```'
+            cat trivy-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Runs only if all checks pass
+  build:
+    needs: [unit-tests, e2e-tests, lint, security]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
 
   tag:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [unit-tests, e2e-tests, lint]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Tag mittels vorhandenem Script erstellen
