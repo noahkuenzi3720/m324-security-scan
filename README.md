@@ -1,4 +1,6 @@
-# m324-semantic-versioning
+# m324-security-scan
+
+Basis ist die Pipeline aus `m324-github-workflows-2`, hier erweitert um einen Security-Scan mit Trivy.
 
 This template should help get you started developing with Vue 3 in Vite.
 
