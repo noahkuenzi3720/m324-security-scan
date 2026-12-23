@@ -4,6 +4,6 @@
   "private": true,
   "description": "Test lockfile for the Trivy demo",
   "devDependencies": {
-    "minimist": "1.2.5"
+    "minimist": "1.2.8"
   }
 }
