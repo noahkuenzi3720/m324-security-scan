@@ -73,11 +73,13 @@ Nach dem Klonen des Repositories muss der Git-Hook aktiviert werden:
 
 ```bash
 git config core.hooksPath .githooks
+```
 
 ## GitHub Actions: Tests, Lint, Tagging
 
 Der Workflow `.github/workflows/ci.yml` startet bei Pull Requests auf `main` und bei Pushes auf `main`.
-Die drei Pruefungen laufen als unabhaengige Jobs. Nur erfolgreiche Push-Pipelines auf
+Unit-Tests, E2E-Tests, Lint und Security-Scan laufen parallel als unabhaengige Jobs.
+Der Build startet nur, wenn alle vier erfolgreich sind. Nur erfolgreiche Push-Pipelines auf
 `main` erstellen einen neuen Tag mit `scripts/version.sh`.
 
 Lokale Vorbereitung (Node 24 und Git werden empfohlen):
@@ -94,3 +96,17 @@ npm run lint
 **Wichtig:** Nach dem ersten `npm install` das aktualisierte `package-lock.json`
 committen. In den GitHub-Repository-Einstellungen `main` als Hauptbranch verwenden.
 Der lokale Branch wurde in dieser Projektkopie von `master` auf `main` umbenannt.
+
+## Security-Scan mit Trivy
+
+Der Job `security` prueft alle `package-lock.json` im Repository auf bekannte Schwachstellen,
+inklusive `devDependencies`. Bei `HIGH` oder `CRITICAL` schlaegt er fehl, dann werden `build`
+und `tag` uebersprungen. Der Report steht im Job-Log und in der Job Summary des Laufs.
+
+`security-test/` enthaelt ein separates Test-Lockfile fuer den Funktionsnachweis und wird
+von der App nicht verwendet:
+
+| Lauf | `minimist` | Ergebnis |
+| --- | --- | --- |
+| fehlgeschlagen | 1.2.5 | CVE-2021-44906 (CRITICAL), Build und Tag uebersprungen |
+| erfolgreich | 1.2.8 | keine HIGH/CRITICAL-Befunde |
